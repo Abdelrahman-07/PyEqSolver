@@ -1,0 +1,24 @@
+2*x + 5y - z = 27           # optional '*'
+x = - 4                     # space between the sign and the number
+x + y = 2                   # plain equation
+.5x + y = 1                 # decimal without a leading zero
+2 x + 3 y = 5               # spaces inside a term
+-x + 2y = 0                 # implicit -1 coefficient
+
+2x + 3 = y - 4              # variables and numbers on both sides
+3x = x + 4                  # same variable on both sides
+x + 5 = 9 - 2               # numbers on both sides
+5 = x                       # variable on the right side only
+2x + 5 = 9                  # a number with no variable on the left side
+x = y                       # a variable on the right side
+
+# invalid input
+#2x + (3y) = 7               # brackets are not supported
+#2x + 3y) = 7                # a stray bracket
+#x / y = 1                   # unsupported character
+#x- = 2                      # an operator with nothing after it
+#2x + - 3y = 5               # two operators in a row
+#2x 3y = 5                   # a missing operator between terms
+#**x = 1                    # a misplaced '*'
+#2x + 3y =                   # an empty right side
+

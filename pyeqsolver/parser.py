@@ -4,9 +4,9 @@ from pathlib import Path
 from .exceptions import InvalidFileFormatException
 
 
-_VAR = "[A-Za-z_][A-Za-z0-9_]*"
-_NUM = "\d+\.?\d*"
-_TOKEN = rf"{_NUM}|{_VAR}|[+\-*]"
+_VAR = r"[A-Za-z_][A-Za-z0-9_]*"
+_NUM = r"\d+\.?\d*|\.\d+"
+_TOKEN = rf"{_NUM}|{_VAR}|[+\-*]|\S"
 class EquationParser:
     """Parse a text file of linear equations into (matrix, variables).
 
@@ -47,7 +47,7 @@ class EquationParser:
         equations = []
 
         for line_number, line in enumerate(lines, start=1):
-            text = line.strip()
+            text = line.split("#")[0].strip()
 
             if not text or text.startswith("#"):
                 continue
@@ -99,23 +99,23 @@ class EquationParser:
         if not right.strip():
             raise InvalidFileFormatException(f"Line {line_number}: empty right side of = sign")
 
-        left_terms = self._parse_side(left)
-        
         coefficients = {}
-        for value, variable in left_terms:
+        constant = 0.0
 
-            if variable is None:
-                raise InvalidFileFormatException("number with no variable on the left side")
-            
-            coefficients[variable] = coefficients.get(variable, 0.0) + value
+        for side_sign, side in ((1, left), (-1, right)):
+            try:
+                terms = self._parse_side(side)
+            except InvalidFileFormatException as problem:
+                raise InvalidFileFormatException(f"Line {line_number}: {problem}") from None
 
-        try:
-            res = float(right)
-        except:
-            raise InvalidFileFormatException(f"Line {line_number}: the right side must be a single number")
-        
-        return coefficients, float(right.replace(" ", ""))
-       
+            for value, variable in terms:
+                if variable is None:
+                    constant -= side_sign * value  # a number moves to the right-hand side
+                else:
+                    coefficients[variable] = coefficients.get(variable, 0.0) + side_sign * value
+
+        return coefficients, constant
+
         
         
 
@@ -143,12 +143,17 @@ class EquationParser:
                     raise InvalidFileFormatException("repeating operators")
                 
                 if number is not None:
-                    raise InvalidFileFormatException("number with no variable on the left side")
+                    terms_out.append((number, None))
+                    number = None
                 
                 if terms_in[i] == "-":
                     sign = -1
                 else:
                     sign = 1
+
+            elif terms_in[i] == "*":
+                if previous is None or not re.fullmatch(_NUM, previous):
+                    raise InvalidFileFormatException("'*' must come right after a number")
 
             elif re.fullmatch(_NUM, terms_in[i]):
                 if previous not in (None, "+", "-"):
@@ -156,7 +161,7 @@ class EquationParser:
                 number = float(terms_in[i]) * sign
             
             elif re.fullmatch(_VAR, terms_in[i]):
-                if previous not in (None, "+", "-") and not re.fullmatch(_NUM, previous):
+                if previous not in (None, "+", "-", "*") and not re.fullmatch(_NUM, previous):
                     raise InvalidFileFormatException(f"expected operator before {terms_in[i]}")
 
                 if number is None:
@@ -164,14 +169,26 @@ class EquationParser:
 
                 terms_out.append((number, terms_in[i]))
                 number = None
-            
+
+            else:
+                raise InvalidFileFormatException(f"unexpected {terms_in[i]}")
         
         
             
+        if terms_in and terms_in[-1] in ("+", "-"):
+            raise InvalidFileFormatException("operator with nothing after it")
+
         if number is not None:
-            raise InvalidFileFormatException("number with no variable on the left side")  
+            terms_out.append((number, None))  
 
         return terms_out      
+
+if __name__ == "__main__":
+    parser = EquationParser(file_path="pyeqsolver/parser_tests.txt")
+    matrix, variables = parser.parse()
+    for i, entry in enumerate(matrix):
+        print(f"{i+1}: {entry}")
+    print(f"\n\nVariables:{variables}")
 
 
             
