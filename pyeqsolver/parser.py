@@ -81,7 +81,17 @@ class EquationParser:
     
     def _parse_equation(self, line_number, text: str) -> tuple[dict[str, float], float]:
 
-        """Validate text and turn it into coefficients and a constant."""
+        """Validate text and turn it into coefficients and a constant.
+        
+        
+        Returns:
+            A tuple (coefficients, constant). coefficients is a dict that maps each variable
+            name to its total coefficient.
+
+        Raises:
+            InvalidFileFormatException: If the line contains brackets, does not
+                contain exactly one '=' sign, has an empty side, or a side breaks
+                the syntax rules."""
 
         if "(" in text:
             raise InvalidFileFormatException(f"Line {line_number}:  Brackets")
@@ -124,7 +134,13 @@ class EquationParser:
 
     
     def _parse_side(self, side: str) -> list[tuple[float, str]]:
-        """Split one side of '=' into (signed coefficient, variable) terms."""
+        """Split one side of '=' into (signed coefficient, variable) terms.
+        
+         Returns:
+            A list of (coefficient, variable) pairs in the order they appear.
+        Raises:
+            InvalidFileFormatException: If the side has invalid input.
+        """
         terms_out = []
         sign = 1
         terms_in = re.findall(_TOKEN, side)
