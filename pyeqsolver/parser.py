@@ -105,8 +105,8 @@ class EquationParser:
         for side_sign, side in ((1, left), (-1, right)):
             try:
                 terms = self._parse_side(side)
-            except InvalidFileFormatException as problem:
-                raise InvalidFileFormatException(f"Line {line_number}: {problem}") from None
+            except InvalidFileFormatException as e:
+                raise InvalidFileFormatException(f"Line {line_number}: {e}") from None
 
             for value, variable in terms:
                 if variable is None:
@@ -124,7 +124,7 @@ class EquationParser:
 
     
     def _parse_side(self, side: str) -> list[tuple[float, str]]:
-        """Split the left side of '=' into (signed coefficient, variable) terms."""
+        """Split one side of '=' into (signed coefficient, variable) terms."""
         terms_out = []
         sign = 1
         terms_in = re.findall(_TOKEN, side)
